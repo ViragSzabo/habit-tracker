@@ -14,9 +14,9 @@ export const CALISTHENICS_PRESETS = [
 ];
 
 export const EMPTY_ENTRY = {
-  sugarStatus: 'clean', // 'clean' | 'gifted' | 'slip'
+  sugarStatus: '', // '' (unlogged) | 'clean' | 'gifted' | 'slip'
   sugarNote: '',
-  homeCooked: true,
+  homeCooked: false,
   mealNote: '',
   walkKm: '',
   runKm: '',
@@ -25,15 +25,15 @@ export const EMPTY_ENTRY = {
   danceMinutes: '',
   danceRoutine: '',
   sleepHours: '',
-  sleepQuality: 4,
-  energyLevel: 4,
+  sleepQuality: 0,
+  energyLevel: 0,
   pagesRead: '',
   bookTitle: '',
   bookLanguage: 'English',
   reflection: ''
 };
 
-export function formatDateKey(dateObj: { getFullYear: () => any; getMonth: () => number; getDate: () => any; }) {
+export function formatDateKey(dateObj: Date) {
   const y = dateObj.getFullYear();
   const m = String(dateObj.getMonth() + 1).padStart(2, '0');
   const d = String(dateObj.getDate()).padStart(2, '0');

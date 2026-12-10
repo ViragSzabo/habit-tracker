@@ -7,14 +7,14 @@ export default function HeatmapCalendarView({ entries, onSelectDate }) {
         <div>
           <h2 className="text-sm font-bold text-[#1B3B48]">2027 Full-Year Habit Heatmap</h2>
           <p className="text-xs text-[#5A6B70]">
-            Click any date to view or edit that day&apos;s meals, movement, sleep, and reading log.
+            All dates start at 0 until 2027 begins. Click any date to log meals, movement, sleep, and reading.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-[#5A6B70]">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-3 w-3 rounded-xs bg-[#F1F4F3] border border-[#DCE2DF]" />
-            Unlogged
+            Unlogged (0)
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-3 w-3 rounded-xs bg-[#4A7C59]" />
@@ -40,7 +40,7 @@ export default function HeatmapCalendarView({ entries, onSelectDate }) {
             <div className="grid grid-cols-7 gap-1.5">
               {getDaysInMonth2027(idx).map((d) => {
                 const key = formatDateKey(d);
-                const e = entries[key];
+                const e = entries?.[key];
                 const hasMovement =
                   Number(e?.walkKm || 0) > 0 ||
                   Number(e?.runKm || 0) > 0 ||
@@ -48,14 +48,14 @@ export default function HeatmapCalendarView({ entries, onSelectDate }) {
                   Number(e?.danceMinutes || 0) > 0;
 
                 let cellStyle = 'bg-[#F1F4F3] text-[#8A999D] hover:bg-[#E2E8E6]';
-                if (e) {
-                  if (e.sugarStatus === 'slip') {
-                    cellStyle = 'bg-[#C85A32] text-white';
-                  } else if (e.sugarStatus === 'gifted') {
-                    cellStyle = 'bg-[#9E6B3B] text-white';
-                  } else {
-                    cellStyle = 'bg-[#4A7C59] text-white';
-                  }
+                if (e?.sugarStatus === 'slip') {
+                  cellStyle = 'bg-[#C85A32] text-white';
+                } else if (e?.sugarStatus === 'gifted') {
+                  cellStyle = 'bg-[#9E6B3B] text-white';
+                } else if (e?.sugarStatus === 'clean') {
+                  cellStyle = 'bg-[#4A7C59] text-white';
+                } else if (hasMovement || Number(e?.pagesRead || 0) > 0 || Number(e?.sleepHours || 0) > 0) {
+                  cellStyle = 'bg-[#DCE7E4] text-[#1B3B48]';
                 }
 
                 return (
@@ -67,7 +67,7 @@ export default function HeatmapCalendarView({ entries, onSelectDate }) {
                   >
                     {d.getDate()}
                     {hasMovement && (
-                      <span className="absolute bottom-0.5 h-1 w-1 rounded-full bg-white/90" />
+                      <span className="absolute bottom-0.5 h-1 w-1 rounded-full bg-current opacity-85" />
                     )}
                   </button>
                 );
