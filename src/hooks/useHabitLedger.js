@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
-import { STORAGE_KEY, EMPTY_ENTRY, MONTHS_2027 } from '../data/habitConfig';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { STORAGE_KEY, EMPTY_ENTRY, MONTHS_2027, formatDateKey } from '../data/habitConfig';
 
 export function useHabitLedger(showToast) {
   const [entries, setEntries] = useState(() => {
@@ -43,6 +43,26 @@ export function useHabitLedger(showToast) {
     let sleepCount = 0;
     let totalPagesRead = 0;
 
+    // Streak math across consecutive 2027 calendar days
+    let bestSugarStreak = 0;
+    let runningStreak = 0;
+    let currentSugarStreak = 0;
+
+    const start2027 = new Date(2027, 0, 1);
+    const end2027 = new Date(2027, 11, 31);
+    for (let d = new Date(start2027); d <= end2027; d.setDate(d.getDate() + 1)) {
+      const key = formatDateKey(d);
+      const e = entries[key];
+      if (e?.sugarStatus === 'clean' || e?.sugarStatus === 'gifted') {
+        runningStreak += 1;
+        if (runningStreak > bestSugarStreak) bestSugarStreak = runningStreak;
+        currentSugarStreak = runningStreak;
+      } else if (e?.sugarStatus === 'slip') {
+        runningStreak = 0;
+        currentSugarStreak = 0;
+      }
+    }
+
     allDates.forEach((dateKey) => {
       const e = entries[dateKey];
       if (!e) return;
@@ -73,6 +93,8 @@ export function useHabitLedger(showToast) {
       let pages = 0;
       let mSleepSum = 0;
       let mSleepCount = 0;
+      let mEnergySum = 0;
+      let mEnergyCount = 0;
 
       allDates
         .filter((d) => d.startsWith(prefix))
@@ -88,7 +110,13 @@ export function useHabitLedger(showToast) {
             mSleepSum += Number(e.sleepHours);
             mSleepCount += 1;
           }
+          if (Number(e.energyLevel) > 0) {
+            mEnergySum += Number(e.energyLevel);
+            mEnergyCount += 1;
+          }
         });
+
+      const avgSleepNum = mSleepCount ? Number((mSleepSum / mSleepCount).toFixed(1)) : 0;
 
       return {
         monthName,
@@ -98,7 +126,9 @@ export function useHabitLedger(showToast) {
         rounds,
         danceMin,
         pages,
-        avgSleep: mSleepCount ? (mSleepSum / mSleepCount).toFixed(1) : '—'
+        avgSleepNum,
+        avgSleep: mSleepCount ? avgSleepNum.toFixed(1) : '—',
+        avgEnergy: mEnergyCount ? (mEnergySum / mEnergyCount).toFixed(1) : '—'
       };
     });
 
@@ -107,6 +137,8 @@ export function useHabitLedger(showToast) {
       noBuySugarDays,
       giftedDays,
       homeCookedDays,
+      currentSugarStreak,
+      bestSugarStreak,
       totalWalkKm,
       totalRunKm,
       totalCalisthenicsRounds,
@@ -116,6 +148,54 @@ export function useHabitLedger(showToast) {
       monthlyBreakdown
     };
   }, [entries]);
+
+  const getWeeklyPulse = useCallback(
+    (selectedDateKey) => {
+      const [y, m, d] = selectedDateKey.split('-').map(Number);
+      const anchor = new Date(y, m - 1, d);
+      // Monday-based week start
+      const dayOfWeek = anchor.getDay();
+      const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      const monday = new Date(anchor);
+      monday.setDate(anchor.getDate() + diffToMonday);
+
+      let sugarDays = 0;
+      let activeDays = 0;
+      let restfulNights = 0;
+      let pagesRead = 0;
+      const weekDates = [];
+
+      for (let i = 0; i < 7; i += 1) {
+        const cur = new Date(monday);
+        cur.setDate(monday.getDate() + i);
+        const key = formatDateKey(cur);
+        weekDates.push(key);
+        const e = entries[key];
+        if (!e) continue;
+
+        if (e.sugarStatus === 'clean' || e.sugarStatus === 'gifted') sugarDays += 1;
+
+        const movedToday =
+          Number(e.walkKm || 0) > 0 ||
+          Number(e.runKm || 0) > 0 ||
+          Number(e.calisthenicsRounds || 0) > 0 ||
+          Number(e.danceMinutes || 0) > 0;
+        if (movedToday) activeDays += 1;
+
+        if (Number(e.sleepHours || 0) >= 7.5) restfulNights += 1;
+        pagesRead += Number(e.pagesRead || 0);
+      }
+
+      return {
+        rangeLabel: `${weekDates[0].slice(5)} → ${weekDates[6].slice(5)}`,
+        sugarDays,
+        activeDays,
+        restfulNights,
+        pagesRead
+      };
+    },
+    [entries]
+  );
 
   const handleExportJson = () => {
     const blob = new Blob([JSON.stringify(entries, null, 2)], { type: 'application/json' });
@@ -151,6 +231,7 @@ export function useHabitLedger(showToast) {
     entries,
     updateEntry,
     stats,
+    getWeeklyPulse,
     handleExportJson,
     handleImportJson
   };

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import DashboardHeader from './components/layout/DashboardHeader';
 import DashboardFooter from './components/layout/DashboardFooter';
 import KpiSummaryRow from './components/overview/KpiSummaryRow';
+import StreakAndWeeklyPulse from './components/overview/StreakAndWeeklyPulse';
 import DailyChronicleForm from './components/overview/DailyChronicleForm';
 import HeatmapCalendarView from './components/views/HeatmapCalendarView';
 import MonthlySummaryView from './components/views/MonthlySummaryView';
@@ -21,8 +22,10 @@ export default function App() {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const { entries, updateEntry, stats, handleExportJson, handleImportJson } =
+  const { entries, updateEntry, stats, getWeeklyPulse, handleExportJson, handleImportJson } =
     useHabitLedger(showToast);
+
+  const weeklyPulse = getWeeklyPulse(selectedDate);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F8F7F4] text-[#1B3B48]">
@@ -41,6 +44,7 @@ export default function App() {
 
       <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 pt-6 sm:px-6 lg:px-8">
         <KpiSummaryRow stats={stats} />
+        <StreakAndWeeklyPulse stats={stats} weeklyPulse={weeklyPulse} />
 
         {activeView === 'daily' && (
           <DailyChronicleForm
