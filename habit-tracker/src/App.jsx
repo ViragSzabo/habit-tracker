@@ -1,122 +1,76 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState, useEffect } from 'react';
+import DashboardHeader from './components/layout/DashboardHeader';
+import DashboardFooter from './components/layout/DashboardFooter';
+import KpiSummaryRow from './components/overview/KpiSummaryRow';
+import DailyChronicleForm from './components/overview/DailyChronicleForm';
+import HeatmapCalendarView from './components/views/HeatmapCalendarView';
+import MonthlySummaryView from './components/views/MonthlySummaryView';
+import NotebookSpreadView from './components/views/NotebookSpreadView';
+import { useHabitLedger } from './hooks/useHabitLedger';
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  const [toast, setToast] = useState(null);
+  const [activeView, setActiveView] = useState('daily');
+  const [selectedDate, setSelectedDate] = useState('2027-01-01');
+
+  const showToast = (msg) => setToast({ msg, id: Date.now() });
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 3000);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const { entries, updateEntry, stats, handleExportJson, handleImportJson } =
+    useHabitLedger(showToast);
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <div className="flex min-h-screen flex-col bg-[#F8F7F4] text-[#1B3B48]">
+      {toast && (
+        <div className="fixed bottom-5 right-5 z-50 rounded-xl bg-[#1B3B48] px-4 py-2.5 text-xs font-semibold text-white shadow-lg">
+          {toast.msg}
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+      )}
 
-      <div className="ticks"></div>
+      <DashboardHeader
+        activeView={activeView}
+        setActiveView={setActiveView}
+        onExportJson={handleExportJson}
+        onImportJson={handleImportJson}
+      />
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 pt-6 sm:px-6 lg:px-8">
+        <KpiSummaryRow stats={stats} />
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+        {activeView === 'daily' && (
+          <DailyChronicleForm
+            selectedDate={selectedDate}
+            onChangeDate={setSelectedDate}
+            entry={entries[selectedDate]}
+            onUpdate={(patch) => updateEntry(selectedDate, patch)}
+          />
+        )}
+
+        {activeView === 'heatmap' && (
+          <HeatmapCalendarView
+            entries={entries}
+            onSelectDate={(dateKey) => {
+              setSelectedDate(dateKey);
+              setActiveView('daily');
+            }}
+          />
+        )}
+
+        {activeView === 'monthly' && (
+          <MonthlySummaryView monthlyBreakdown={stats.monthlyBreakdown} />
+        )}
+
+        {activeView === 'notebook' && (
+          <NotebookSpreadView selectedDate={selectedDate} entries={entries} />
+        )}
+      </main>
+
+      <DashboardFooter stats={stats} onExportJson={handleExportJson} />
+    </div>
+  );
 }
-
-export default App
